@@ -1,7 +1,10 @@
 from fastapi import FastAPI
 
+import models
+from database import Base,engine
 from routers import tasks,users
 
+Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="Learning API", version="1.0")
 app.include_router(tasks.router)

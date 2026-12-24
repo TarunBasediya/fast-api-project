@@ -11,6 +11,6 @@ class UserOut(BaseModel):
     email:str 
 
 class UserPatch(BaseModel):
-    name:str | None = None 
-    email:EmailStr | None = None
-    password : str | None = None 
+    name: str | None = Field(default=None, min_length=2, max_length=30)
+    email: EmailStr | None = None
+    password: str | None = Field(default=None, min_length=8, max_length=30)
