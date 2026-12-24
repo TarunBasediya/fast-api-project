@@ -21,6 +21,11 @@ def find_user(db:Session, user_id:int)->models.User:
 
 @router.post("",response_model=UserOut,status_code=status.HTTP_201_CREATED)
 def create_user(data:UserCreate,db:Session=Depends(get_db)):
+    if (select(models.User).where(models.User.email==data.email)):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Email Already exist"
+        )    
     user = models.User(**data.model_dump())
     db.add(user)
     db.commit()
@@ -50,6 +55,11 @@ def update_all_field(user_id:int,data:UserCreate,db:Session=Depends(get_db)):
 
 @router.patch("/{user_id}",response_model=UserOut)
 def update_few_fields(user_id:int, data:UserPatch,db:Session=Depends(get_db)):
+    if (select(models.User).where(models.User.email==data.email)):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Email Already exist"
+            )
     user = find_user(db,user_id)
     for field,value in data.model_dump(exclude_unset=True).items():
         setattr(user, field,value)
