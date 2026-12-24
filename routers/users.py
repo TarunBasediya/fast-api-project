@@ -7,8 +7,6 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select
 
 router = APIRouter(prefix="/user",tags=["User"])
-User_db = []
-user_next_id=1
 
 def find_user(db:Session, user_id:int)->models.User:
     user = db.get(models.User,user_id)
@@ -19,9 +17,14 @@ def find_user(db:Session, user_id:int)->models.User:
         )
     return user
 
+
+def find_user_by_email(db:Session, email:str) -> models.User | None:
+    return db.scalars(select(models.User).where(models.User.email == email)).first()
+
 @router.post("",response_model=UserOut,status_code=status.HTTP_201_CREATED)
 def create_user(data:UserCreate,db:Session=Depends(get_db)):
-    if (select(models.User).where(models.User.email==data.email)):
+    user = find_user_by_email(db, data.email)
+    if user:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Email Already exist"
@@ -55,11 +58,10 @@ def update_all_field(user_id:int,data:UserCreate,db:Session=Depends(get_db)):
 
 @router.patch("/{user_id}",response_model=UserOut)
 def update_few_fields(user_id:int, data:UserPatch,db:Session=Depends(get_db)):
-    if (select(models.User).where(models.User.email==data.email)):
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Email Already exist"
-            )
+    if data.email:
+        existing = find_user_by_email(db, data.email)
+        if existing and existing.id != user_id:
+            raise HTTPException(status_code=409, detail="Email Already exist")
     user = find_user(db,user_id)
     for field,value in data.model_dump(exclude_unset=True).items():
         setattr(user, field,value)
